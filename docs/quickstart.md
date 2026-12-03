@@ -111,11 +111,51 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('peppol:check-deliveries')->everyFourHours();
 ```
 
+## Look an invoice up by its number
+
+You don't need the message id to find an invoice. In the Supplydrive API the invoice number is the `functioneelId`, so an invoice that was sent before you stored message ids, or from another system, is found by its number alone:
+
+```php
+use Darvis\SupplydriveApi\SupplydriveClient;
+
+$messages = app(SupplydriveClient::class)->byFunctionalId($invoice->invoice_nr);
+
+if ($messages === []) {
+    // Supplydrive answered 404: nothing was sent with this number under your account.
+}
+
+foreach ($messages as $message) {
+    $message->id;              // the message id within Supplydrive
+    $message->status;          // "Afgeleverd"
+    $message->description();   // "The message has been delivered."
+}
+```
+
+The number has to be exactly the reference Supplydrive registered for the document: the same prefix, no spaces. One number can give more than one message, because every send of it is a message of its own.
+
+Each `Message` carries its message id, so this is also how you fill in the ids you are missing:
+
+```php
+$message = end($messages) ?: null;
+
+if ($message !== null && $invoice->peppol_message_id === null) {
+    $invoice->update(['peppol_message_id' => (string) $message->id]);
+}
+```
+
+From the command line, without writing code:
+
+```bash
+php artisan supplydrive:status --functional-id=F260001
+```
+
+The lookup is one HTTP call with a timeout of thirty seconds, so from a page, run it behind a button and catch `SupplydriveException` and `ConnectionException`; don't run it for every row of a list.
+
 ## Which lookup to use
 
 | You have | Use | Finds |
 | --- | --- | --- |
-| Your own reference, the invoice number | `byFunctionalId('F260001')` | every message sent with that reference |
+| Your own reference, the invoice number or the order number | `byFunctionalId('F260001')` | every message sent with that reference |
 | The id Supplydrive answered with when you sent the message | `byMessageId(1234)` | exactly that message |
 | A debtor | `byDebtorKvk('12345678')`, `byDebtorGln('8712345678906')`, `byDebtorVat('NL123456789B01')` | the last hundred messages of that debtor |
 | Several of the above | `messageStatus(['debiteurBTW' => 'NL123456789B01', 'functioneelId' => 'F260001'])` | the messages that match all of them |

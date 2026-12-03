@@ -6,6 +6,8 @@ description: "How darvis/supplydrive-api logs in, where the token is kept, the o
 
 # How it works
 
+The endpoint, the filters, the statuses and the login on this page follow the manual Supplydrive hands out with a portal account, "SupplyDrive REST API, Documentatie" (the copy of October 2026).
+
 ## The login
 
 The Supplydrive portal uses OAuth 2.0 with a password grant. The client posts a form to the token endpoint:
@@ -50,9 +52,36 @@ The status endpoint answers 404 when no messages match the filters. The client r
 | 401 | a new login and one repeat when the token was not fresh; otherwise a `SupplydriveException` |
 | other 4xx, 5xx | a `SupplydriveException` with that status |
 
+Supplydrive documents three reasons for a 401: messages were found but they belong to a debtor that is not linked to your account, the token expired, or the account lacks the role for this endpoint. The repeat above rules out the second; the other two are for Supplydrive to fix.
+
+A 200 is a JSON list with one object per message:
+
+```json
+[
+    {
+        "id": 1,
+        "functionalId": "1234",
+        "status": "Afgeleverd",
+        "interfaceId": 1000
+    }
+]
+```
+
 ## The filters
 
-The endpoint takes five query parameters, and at least one is required: `functioneelId` (your reference, the invoice number), `berichtId` (the id Supplydrive gave the message), `debiteurKVK`, `debiteurGLN` and `debiteurBTW` (the debtor the interface is registered under). They can be combined; every message that matches all of them comes back. With only a debtor filter, Supplydrive returns the last hundred messages of that debtor.
+The endpoint takes five query parameters, and at least one is required:
+
+| Parameter | What Supplydrive documents |
+| --- | --- |
+| `functioneelId` | the functional id your document is recognised by, for example an invoice number or an order number |
+| `berichtId` | the internal id the message is registered under within Supplydrive |
+| `debiteurKVK` | the Chamber of Commerce number of the debtor the interface is registered under |
+| `debiteurGLN` | the GLN of that debtor |
+| `debiteurBTW` | the VAT number of that debtor |
+
+They can be combined; every message that matches all of them, and that your account is authorised for, comes back. With only a debtor filter, Supplydrive returns the last hundred messages of that debtor.
+
+The invoice number is the `functioneelId`, so an invoice can always be found without its message id; see [Look an invoice up by its number](quickstart.md#look-an-invoice-up-by-its-number).
 
 The client checks the filters before it sends anything: a name it does not know, or no filter with a value, throws an `InvalidArgumentException`. That is a programming error, not a failure of Supplydrive, so it is not a `SupplydriveException`.
 

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Docs: the filters, the 200 response and the three reasons for a 401 now follow the manual of
+  Supplydrive ("SupplyDrive REST API, Documentatie", October 2026), and the quick start and the FAQ
+  show how to look an invoice up by its number when you have no message id. No code changed.
+
 ## [1.3.0] - 2026-10-13
 
 ### Added

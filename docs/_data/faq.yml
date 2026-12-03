@@ -14,7 +14,9 @@
     `SUPPLYDRIVE_PASSWORD` in `.env` and check with `php artisan supplydrive:status
     --functional-id=<invoice number>`. Then resolve `Darvis\SupplydriveApi\SupplydriveClient` from the
     container and call `byFunctionalId()`, `byMessageId()`, `byDebtorKvk()`, `byDebtorGln()`,
-    `byDebtorVat()` or `messageStatus()`.
+    `byDebtorVat()` or `messageStatus()`. The invoice number is the `functioneelId` of the
+    API, so `byFunctionalId()` finds an invoice without its message id, as long as the number
+    matches what was sent exactly, prefix included.
 
 - q: How does darvis/supplydrive-api log in, and where is the access token kept?
   a: >-
